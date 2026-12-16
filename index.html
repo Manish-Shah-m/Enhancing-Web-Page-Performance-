@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bench Notes: a sourdough dough calculator</title>
+  <meta name="description" content="Work out ingredient weights for sourdough from baker's percentages, then see the method laid out against the clock.">
+  <meta name="theme-color" content="#f3eee3">
+  <link rel="icon" href="data:,">
+
+  <!-- Fonts are self-hosted. Preload only what the first screen uses. -->
+  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header wrap" id="top">
+    <a class="wordmark" href="#top">Bench Notes</a>
+    <nav aria-label="Primary">
+      <ul class="nav-list" role="list">
+        <li><a href="#calculator">Calculator</a></li>
+        <li><a href="#schedule">Schedule</a></li>
+        <li><a href="#notes">Notes</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="intro wrap" aria-labelledby="page-title">
+      <p class="eyebrow">A sourdough calculator</p>
+      <h1 id="page-title">A dough is a set of <em>ratios.</em></h1>
+      <p class="lede">Choose how many loaves you want and how wet, salty and sour you like them. Bench Notes works out the grams, then lays the method out against the clock.</p>
+    </section>
+
+    <!-- ================= 01 CALCULATOR ================= -->
+    <section class="section wrap" id="calculator" aria-labelledby="calc-title">
+      <div class="section-head">
+        <p class="section-no" aria-hidden="true">01</p>
+        <h2 id="calc-title">Calculator</h2>
+      </div>
+
+      <noscript><p class="noscript">The calculator does its sums in JavaScript, so the controls need scripting turned on. Without it you see the default formula below, and the notes still work.</p></noscript>
+
+      <div class="workbench">
+        <form id="calc-form" class="controls" novalidate>
+          <fieldset>
+            <legend>The batch</legend>
+            <div class="field-pair">
+              <div class="field">
+                <label for="loaves">Loaves</label>
+                <input id="loaves" type="number" inputmode="numeric" min="1" max="12" step="1" value="2" required
+                       data-label="number of loaves" aria-describedby="loaves-error">
+                <p class="error" id="loaves-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="loaf-weight">Weight per loaf (g)</label>
+                <input id="loaf-weight" type="number" inputmode="numeric" min="300" max="2000" step="1" value="750" required
+                       data-label="weight per loaf" data-unit=" g" aria-describedby="loaf-weight-error loaf-weight-hint">
+                <p class="error" id="loaf-weight-error" aria-live="polite"></p>
+              </div>
+            </div>
+            <p class="hint" id="loaf-weight-hint">Raw dough weight for each loaf. Entered in grams.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>The formula</legend>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="hydration">Hydration</label>
+                <output for="hydration" id="hydration-out" aria-hidden="true">75%</output>
+              </div>
+              <input id="hydration" type="range" min="60" max="90" step="1" value="75" aria-describedby="hydration-hint">
+              <p class="hint" id="hydration-hint">Water relative to flour. Wetter doughs are stickier and bake with a more open crumb.</p>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="salt">Salt</label>
+                <output for="salt" id="salt-out" aria-hidden="true">2.0%</output>
+              </div>
+              <input id="salt" type="range" min="1.5" max="2.5" step="0.1" value="2" aria-describedby="salt-hint">
+              <p class="hint" id="salt-hint">Of the flour weight. 2% is a common starting point.</p>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="starter">Starter</label>
+                <output for="starter" id="starter-out" aria-hidden="true">20%</output>
+              </div>
+              <input id="starter" type="range" min="5" max="40" step="1" value="20" aria-describedby="starter-hint">
+              <p class="hint" id="starter-hint">Of the flour weight. More starter ferments faster.</p>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="whole-wheat">Whole wheat</label>
+                <output for="whole-wheat" id="whole-wheat-out" aria-hidden="true">0%</output>
+              </div>
+              <input id="whole-wheat" type="range" min="0" max="100" step="5" value="0" aria-describedby="whole-wheat-hint">
+              <p class="hint" id="whole-wheat-hint">Share of the fresh flour. The rest is white bread flour.</p>
+            </div>
+          </fieldset>
+
+          <button type="button" class="button button--quiet" id="reset">Reset formula</button>
+        </form>
+
+        <section class="ledger" aria-labelledby="ledger-title">
+          <div class="ledger-head">
+            <div>
+              <h3 id="ledger-title">Formula</h3>
+              <p class="ledger-sub" id="ledger-sub">2 loaves × 750 g</p>
+            </div>
+            <fieldset class="unit" id="unit">
+              <legend class="visually-hidden">Show amounts in</legend>
+              <label><input type="radio" name="unit" value="g" checked><span>g</span></label>
+              <label><input type="radio" name="unit" value="oz"><span>oz</span></label>
+            </fieldset>
+          </div>
+
+          <!-- Default values are written into the HTML so the first paint is
+               already complete. main.js overwrites them. If DEFAULTS in
+               main.js change, update these cells. -->
+          <div id="ledger-body">
+            <table class="ledger-table">
+              <caption class="visually-hidden">Ingredient weights for the batch</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ingredient</th>
+                  <th scope="col" class="num">% of flour</th>
+                  <th scope="col" class="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-row="flour"><th scope="row"><span class="swatch" data-swatch="flour" aria-hidden="true"></span>Bread flour</th><td class="num" data-pct>90.0%</td><td class="num" data-amt>763 g</td></tr>
+                <tr data-row="wholeWheat" hidden><th scope="row"><span class="swatch" data-swatch="wholeWheat" aria-hidden="true"></span>Whole wheat flour</th><td class="num" data-pct></td><td class="num" data-amt></td></tr>
+                <tr data-row="water"><th scope="row"><span class="swatch" data-swatch="water" aria-hidden="true"></span>Water</th><td class="num" data-pct>65.0%</td><td class="num" data-amt>551 g</td></tr>
+                <tr data-row="starter"><th scope="row"><span class="swatch" data-swatch="starter" aria-hidden="true"></span>Starter</th><td class="num" data-pct>20.0%</td><td class="num" data-amt>169 g</td></tr>
+                <tr data-row="salt"><th scope="row"><span class="swatch" data-swatch="salt" aria-hidden="true"></span>Salt</th><td class="num" data-pct>2.0%</td><td class="num" data-amt>16.9 g</td></tr>
+              </tbody>
+              <tfoot>
+                <tr data-row="total"><th scope="row">Total dough</th><td class="num" data-pct>177.0%</td><td class="num" data-amt>1500 g</td></tr>
+              </tfoot>
+            </table>
+
+            <div class="bar" aria-hidden="true">
+              <span data-seg="flour"></span><span data-seg="wholeWheat"></span><span data-seg="water"></span><span data-seg="starter"></span><span data-seg="salt"></span>
+            </div>
+            <p class="bar-caption" aria-hidden="true">Share of the dough by weight</p>
+
+            <p class="fine-print">Percentages are of total flour, including the flour inside the starter. The starter is assumed to be 100% hydration and fed with white flour.</p>
+
+            <div class="ledger-actions">
+              <button type="button" class="button" id="copy">Copy recipe</button>
+            </div>
+          </div>
+
+          <div id="ledger-empty" class="ledger-empty" hidden>
+            <p class="ledger-empty-title">Can't work this out yet.</p>
+            <p class="ledger-empty-reason" id="ledger-empty-reason"></p>
+            <p>The formula comes back as soon as every field is valid.</p>
+          </div>
+
+          <!-- Two live regions, both present from page load (a region that is
+               inserted later is often not announced).
+               #status: visible feedback for Copy and Reset.
+               #live: spoken summary after the numbers change. -->
+          <p class="status" id="status" role="status"></p>
+          <p class="visually-hidden" id="live" role="status"></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= 02 SCHEDULE ================= -->
+    <section class="section wrap split" id="schedule" aria-labelledby="schedule-title">
+      <div class="split-aside">
+        <div class="section-head">
+          <p class="section-no" aria-hidden="true">02</p>
+          <h2 id="schedule-title">Schedule</h2>
+        </div>
+        <p>A typical overnight sourdough, laid out from the moment you start mixing. Durations assume a kitchen around 24°C. A warmer room runs faster, a cooler one slower.</p>
+        <div class="field">
+          <label for="mix-time">Start mixing at</label>
+          <input id="mix-time" type="time" value="18:00" required data-label="time you start mixing" aria-describedby="mix-time-error">
+          <p class="error" id="mix-time-error" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <!-- Static content lives in the HTML. Times show hours elapsed ("+5:55")
+           until main.js swaps in clock times, so the list also works without
+           scripting and does not change height when the script runs. -->
+      <ol class="steps" id="steps" role="list">
+        <li class="step" data-minutes="45">
+          <span class="step-time"><span class="step-time-value">+0:00</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Autolyse</h3><p>Mix the flour and water only, cover, and leave it. The flour soaks up the water and the dough becomes easier to work.</p></div>
+          <span class="step-length">45 min</span>
+        </li>
+        <li class="step" data-minutes="10">
+          <span class="step-time"><span class="step-time-value">+0:45</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Add starter and salt</h3><p>Pinch or fold both in until evenly mixed. The dough should feel slack and slightly tacky.</p></div>
+          <span class="step-length">10 min</span>
+        </li>
+        <li class="step" data-minutes="300">
+          <span class="step-time"><span class="step-time-value">+0:55</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Bulk fermentation</h3><p>Fold every 30 to 45 minutes for the first two hours, then leave it. It is ready when it has grown by roughly half and looks airy. Warmer rooms shorten this.</p></div>
+          <span class="step-length">5 h</span>
+        </li>
+        <li class="step" data-minutes="30">
+          <span class="step-time"><span class="step-time-value">+5:55</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Shape</h3><p>Pre-shape, rest for a few minutes, then shape tightly and place seam-side up in a floured banneton or bowl.</p></div>
+          <span class="step-length">30 min</span>
+        </li>
+        <li class="step" data-minutes="720">
+          <span class="step-time"><span class="step-time-value">+6:25</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Cold proof</h3><p>Cover and refrigerate. A longer proof gives a tangier loaf and a dough that is easier to score.</p></div>
+          <span class="step-length">12 h</span>
+        </li>
+        <li class="step" data-minutes="45">
+          <span class="step-time"><span class="step-time-value">+18:25</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Bake</h3><p>Preheat the oven and a Dutch oven to 250°C (480°F) for about 45 minutes beforehand. Bake 20 minutes with the lid on, then about 25 minutes with the lid off at 220°C (430°F), until deep brown.</p></div>
+          <span class="step-length">45 min</span>
+        </li>
+        <li class="step" data-minutes="60">
+          <span class="step-time"><span class="step-time-value">+19:10</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Cool</h3><p>Let it cool on a rack. Cutting early gives a gummy crumb because the loaf is still setting.</p></div>
+          <span class="step-length">1 h</span>
+        </li>
+        <li class="step step--final" data-minutes="0">
+          <span class="step-time"><span class="step-time-value">+20:10</span><span class="step-day"></span></span>
+          <div class="step-body"><h3>Ready to slice</h3></div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= 03 NOTES ================= -->
+    <section class="band" id="notes" aria-labelledby="notes-title">
+      <div class="section wrap split">
+        <div class="split-aside">
+          <div class="section-head">
+            <p class="section-no" aria-hidden="true">03</p>
+            <h2 id="notes-title">Notes</h2>
+          </div>
+          <p>How the numbers are worked out, and the assumptions behind them.</p>
+        </div>
+
+        <div class="notes-list">
+          <details>
+            <summary>What is a baker's percentage?</summary>
+            <p>Every ingredient is written as a percentage of the total flour weight, which is always 100%. A dough with 75% hydration and 2% salt has 75 g of water and 2 g of salt for every 100 g of flour. It lets you scale a formula to any batch size without redoing the maths.</p>
+          </details>
+          <details>
+            <summary>What does hydration mean here?</summary>
+            <p>Total water divided by total flour, counting the water and flour inside the starter. Around 65 to 70% is a manageable dough for a first loaf. At 75 to 80% the dough is wetter and stickier, and tends to bake with a more open crumb.</p>
+          </details>
+          <details>
+            <summary>How is the starter counted?</summary>
+            <p>The calculator assumes a starter fed with equal weights of white flour and water. Half of its weight counts as flour and half as water, so the fresh flour and fresh water in the table are lower than the totals your percentages describe.</p>
+          </details>
+          <details>
+            <summary>Why grams?</summary>
+            <p>Volume is unreliable for flour. A cup can weigh anywhere from about 120 g to 150 g depending on how it is scooped, which is enough to change how a dough behaves. Weighing removes that variable.</p>
+          </details>
+          <details>
+            <summary>Why don't the amounts add up exactly?</summary>
+            <p>Each amount is rounded on its own. The total row shows the batch weight you asked for, so individual rows can differ from it by a gram or so.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built with plain HTML, CSS and JavaScript. Nothing you enter leaves your browser. Your last settings are kept in local storage.</p>
+    </div>
+  </footer>
+</body>
+</html>
